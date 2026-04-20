@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: p@ssw0rd
-      POSTGRES_DB: dorimuri
+      POSTGRES_DB: datawow
     volumes:
       # Persist data even if the container is removed
       - postgres_data:/var/lib/postgresql/data
