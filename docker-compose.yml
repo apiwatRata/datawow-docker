@@ -70,5 +70,78 @@ services:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
 
+  migrator:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: concert_migrator
+    command: >
+      sh -c "
+        echo '▶ Running migrations...' &&
+        npx sequelize-cli db:migrate &&
+        echo '✓ All migrations completed.'
+      "
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://admin:p@ssw0rd@postgres:5432/datawow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  # ════════════════════════════════════════
+  # SERVICES
+  # ════════════════════════════════════════
+
+  auth_service:
+    build:
+      context: ./backend
+      dockerfile: apps/auth/Dockerfile
+    container_name: concert_auth
+    # ไม่มี ports — ไม่ expose ออก host
+    environment:
+      KAFKA_BROKER: kafka:9092
+    depends_on:
+      - kafka
+      - postgres
+
+  users_service:
+    build:
+      context: ./backend
+      dockerfile: apps/users/Dockerfile
+    container_name: concert_users
+    # ไม่มี ports
+    environment:
+      KAFKA_BROKER: kafka:9092
+    depends_on:
+      - kafka
+      - postgres
+
+  concert_service:
+    build:
+      context: ./backend
+      dockerfile: apps/concerts/Dockerfile
+    container_name: concert_concert
+    # ไม่มี ports
+    environment:
+      KAFKA_BROKER: kafka:9092
+    depends_on:
+      - kafka
+      - postgres
+
+  # เฉพาะ api-gateway เท่านั้นที่ expose
+  api_gateway:
+    build:
+      context: ./backend
+      dockerfile: apps/api-gateway/Dockerfile
+    container_name: concert_gateway
+    ports:
+      - '3000:3000'       # ← expose แค่ตัวเดียว
+    environment:
+      KAFKA_BROKER: kafka:9092
+    depends_on:
+      - kafka
+      - postgres
+
 volumes:
   postgres_data:
