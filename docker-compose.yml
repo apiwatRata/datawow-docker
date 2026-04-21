@@ -12,6 +12,12 @@ services:
     ports:
       # Exposes the port to the host machine for local access (e.g., via GUI tools)
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
       
   redis:
     image: redis:7-alpine
@@ -74,20 +80,12 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: concert_migrator
-    command: >
-      sh -c "
-        echo '▶ Running migrations...' &&
-        npx sequelize-cli db:migrate &&
-        echo '✓ All migrations completed.'
-      "
     environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql://admin:p@ssw0rd@postgres:5432/datawow
+      DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
     depends_on:
       postgres:
         condition: service_healthy
-    restart: 'no'
+    restart: on-failure
 
   # ════════════════════════════════════════
   # SERVICES
@@ -98,9 +96,9 @@ services:
       context: ./backend
       dockerfile: apps/auth/Dockerfile
     container_name: concert_auth
-    # ไม่มี ports — ไม่ expose ออก host
     environment:
       KAFKA_BROKER: kafka:9092
+      DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
     depends_on:
       - kafka
       - postgres
@@ -110,9 +108,9 @@ services:
       context: ./backend
       dockerfile: apps/users/Dockerfile
     container_name: concert_users
-    # ไม่มี ports
     environment:
       KAFKA_BROKER: kafka:9092
+      DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
     depends_on:
       - kafka
       - postgres
@@ -122,23 +120,23 @@ services:
       context: ./backend
       dockerfile: apps/concerts/Dockerfile
     container_name: concert_concert
-    # ไม่มี ports
     environment:
       KAFKA_BROKER: kafka:9092
+      DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
     depends_on:
       - kafka
       - postgres
 
-  # เฉพาะ api-gateway เท่านั้นที่ expose
   api_gateway:
     build:
       context: ./backend
       dockerfile: apps/api-gateway/Dockerfile
     container_name: concert_gateway
     ports:
-      - '3000:3000'       # ← expose แค่ตัวเดียว
+      - '3000:3000'      
     environment:
       KAFKA_BROKER: kafka:9092
+      DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
     depends_on:
       - kafka
       - postgres
