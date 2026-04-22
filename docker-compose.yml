@@ -49,7 +49,7 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       KAFKA_LOG_RETENTION_MS: 60000
       KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 5000
-      KAFKA_LOG_CLEANUP_POLICY: compact
+      KAFKA_LOG_CLEANUP_POLICY: delete
 
   kafka-exporter:
     image: danielqsj/kafka-exporter:latest
@@ -95,7 +95,7 @@ services:
     build:
       context: ./backend
       dockerfile: apps/auth/Dockerfile
-    container_name: concert_auth
+    container_name: datawow_auth_service
     environment:
       KAFKA_BROKER: kafka:9092
       DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
@@ -107,7 +107,7 @@ services:
     build:
       context: ./backend
       dockerfile: apps/users/Dockerfile
-    container_name: concert_users
+    container_name: datawow_users_service
     environment:
       KAFKA_BROKER: kafka:9092
       DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
@@ -119,7 +119,7 @@ services:
     build:
       context: ./backend
       dockerfile: apps/concerts/Dockerfile
-    container_name: concert_concert
+    container_name: datawow_concerts_service
     environment:
       KAFKA_BROKER: kafka:9092
       DATABASE_URL: postgres://admin:p@ssw0rd@postgres:5432/datawow
@@ -131,7 +131,7 @@ services:
     build:
       context: ./backend
       dockerfile: apps/api-gateway/Dockerfile
-    container_name: concert_gateway
+    container_name: datawow_api_gateway
     ports:
       - '3000:3000'      
     environment:
