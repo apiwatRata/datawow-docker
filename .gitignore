@@ -60,3 +60,5 @@ package-lock.json
 /frontend
 /backend
 
+
+*.http
